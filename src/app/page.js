@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useReducer, useRef, useState } from "react";
+import Image from "next/image";
+import PachinkoLettering from "./pachinko-lettering";
 import { initialState, gameReducer, getQuestions, FEVER_COMBO } from "@/lib/game.mjs";
 import { playAnswerSound } from "@/lib/sound";
 
@@ -18,6 +20,7 @@ function SoundIcon({ enabled }) {
 export default function Home() {
   const [state, dispatch] = useReducer(gameReducer, initialState);
   const [sound, setSound] = useState(true);
+  const [showExplanation, setShowExplanation] = useState(false);
   const pointer = useRef(null);
   const wheel = useRef(0);
   const answerLock = useRef(false);
@@ -29,6 +32,7 @@ export default function Home() {
 
   const next = () => {
     if (!answered) return;
+    setShowExplanation(false);
     answerLock.current = false;
     wheel.current = 0;
     dispatch({ type: "next" });
@@ -57,6 +61,7 @@ export default function Home() {
   });
 
   const changeMode = (mode) => {
+    setShowExplanation(false);
     answerLock.current = false;
     wheel.current = 0;
     dispatch({ type: "mode", mode });
@@ -64,67 +69,43 @@ export default function Home() {
 
   return (
     <main className={`arcade ${fever ? "is-fever" : ""}`}>
-      <div className="ambient ambient-one" aria-hidden="true" />
-      <div className="ambient ambient-two" aria-hidden="true" />
-      <header className="topbar">
-        <a href="/" className="brand" aria-label="DOPA! ホーム">DOPA<span>!</span><i>ENGLISH ARCADE</i></a>
-        <div className="top-actions"><span className="session-tag">TOEIC TRAINING</span><button className={`sound-button ${sound ? "active" : ""}`} onClick={() => setSound(!sound)} aria-label={sound ? "効果音をオフにする" : "効果音をオンにする"} aria-pressed={sound}><SoundIcon enabled={sound} /><span>SOUND {sound ? "ON" : "OFF"}</span></button></div>
-      </header>
+      <section className="machine" aria-label="DOPA! パチンコ型TOEICクイズ">
+        <Image className="machine-photo" src="/assets/pachinko-cabinet-v2.png" alt="" fill sizes="(max-width: 520px) 100vw, 500px" preload />
+        <header className="machine-marquee"><h1 className="pachinko-title" aria-label="無双英語"><PachinkoLettering>無双英語</PachinkoLettering></h1></header>
 
-      <section className="play-area" aria-label="TOEICクイズ">
-        <aside className="intro-panel">
-          <p className="eyebrow"><span /> LESS SCROLL. MORE SCORE.</p>
-          <h1>その正解、<br /><em>ブチ上がれ。</em></h1>
-          <p className="intro-copy">1問、タップ。正解、コンボ。<br />スワイプするたび、英語が積み上がる。</p>
-          <div className={`combo-machine ${fever ? "charged" : ""}`}>
-            <span className="machine-label">COMBO CHARGE</span>
-            <div className="charge-cells" aria-label={`確変まで ${Math.min(state.combo, FEVER_COMBO)} / ${FEVER_COMBO}`}>
-              {Array.from({ length: FEVER_COMBO }, (_, i) => <span className={state.combo > i ? "lit" : ""} key={i}><b>★</b></span>)}
-            </div>
-            <div className="machine-bottom"><strong>{fever ? "確変突入中!!" : `${FEVER_COMBO} COMBOで確変`}</strong><span className={fever ? "go-lamp lit" : "go-lamp"}>GO!</span></div>
-          </div>
-          <div className="desktop-hint"><span>01</span> 選んで答える <span>02</span> 上にスワイプ</div>
-        </aside>
+        <details className="machine-settings">
+          <summary aria-label="出題設定">出題</summary>
+          <nav className="mode-tabs" aria-label="問題の種類">{[["all", "ミックス"], ["word", "英単語"], ["grammar", "穴埋め"]].map(([mode, label]) => <button key={mode} onClick={(event) => {changeMode(mode); event.currentTarget.closest("details").open = false;}} aria-pressed={state.mode === mode} className={state.mode === mode ? "selected" : ""}>{label}</button>)}</nav>
+        </details>
 
-        <div className="game-column">
-          <div className="scoreboard">
-            <div className={`combo-score ${fever ? "hot" : ""}`}><span>COMBO</span><strong key={`combo-${state.combo}-${state.total}`}>{String(state.combo).padStart(2, "0")}<small>連続</small></strong></div>
-            <div><span>SCORE</span><strong>{state.score.toLocaleString()}<small>pt</small></strong></div>
-            <div><span>BEST COMBO</span><strong>{String(state.best).padStart(2, "0")}<small>連続</small></strong></div>
+        <section className={`machine-display ${answered ? correct ? "correct-screen" : "wrong-screen" : ""}`}
+          onPointerDown={(event) => { pointer.current = { x: event.clientX, y: event.clientY }; }}
+          onPointerUp={(event) => { const start = pointer.current; pointer.current = null; if (start && start.y - event.clientY > 45 && start.y - event.clientY > Math.abs(start.x - event.clientX)) next(); }}
+          onPointerCancel={() => { pointer.current = null; }}
+          onWheel={(event) => { if (!answered) return; wheel.current += event.deltaY; if (wheel.current > 90) next(); }}
+          aria-label="問題カード">
+          <div className="screen-status"><span>{question.type === "word" ? "英単語" : "短文穴埋め"}</span><span className={fever ? "fever-label" : "question-number"}>{fever ? "確変中" : `${String((state.index % questions.length) + 1).padStart(2, "0")} / ${questions.length}`}</span></div>
+          <div className="screen-question" key={`${state.mode}-${state.index}`}>
+            <p className="question-prompt">{question.type === "word" ? "この単語の意味は？" : "空欄に入る言葉は？"}</p>
+            {question.type === "word" ? <h2 className="word" lang="en">{question.word}</h2> : <h2 className="sentence" lang="en">{question.sentence.split("____").map((part, index) => <span key={index}>{index > 0 && <span className="blank">?</span>}{part}</span>)}</h2>}
           </div>
-          <div className="mode-tabs" aria-label="問題の種類">
-            {[["all", "ミックス"], ["word", "英単語"], ["grammar", "穴埋め"]].map(([mode, label]) => <button key={mode} onClick={() => changeMode(mode)} aria-pressed={state.mode === mode} className={state.mode === mode ? "selected" : ""}>{label}</button>)}
-            <span className="question-counter">{String((state.index % questions.length) + 1).padStart(2, "0")} <i>/ {questions.length}</i></span>
+          <div className={`feedback ${answered ? correct ? "win-feedback" : "lose-feedback" : ""}`} aria-live="polite" aria-atomic="true">
+            {answered && <><div className="feedback-title"><strong>{correct ? `${state.combo} 連撃! 正解` : "不正解!"}</strong><span>{correct ? `+${state.lastPoints} pt` : "コンボリセット"}</span></div><button className="explanation-toggle" onClick={() => setShowExplanation(!showExplanation)} aria-expanded={showExplanation}>{showExplanation ? "解説を閉じる" : "解説を見る"}</button>{showExplanation && <p className="explanation">{question.explanation}</p>}</>}
           </div>
+          {answered && <div key={`fx-${state.mode}-${state.index}`} className={`answer-effects ${correct ? "success-effects" : "explosion-effects"}`} aria-hidden="true"><div className="shockwave"/><div className="effect-word"><PachinkoLettering>{correct ? (fever ? "確変!!" : `${state.combo} 連撃!!`) : "爆発!!"}</PachinkoLettering></div>{particles.map((particle, index) => <i key={index} style={{"--x":particle.x,"--y":particle.y,"--r":particle.r,"--delay":`${index % 4 * 18}ms`}}/>)}</div>}
+        </section>
 
-          <section className={`quiz-cabinet ${answered ? correct ? "correct-cabinet" : "wrong-cabinet" : ""}`}
-            onPointerDown={(event) => { pointer.current = { x: event.clientX, y: event.clientY }; }}
-            onPointerUp={(event) => { const start = pointer.current; pointer.current = null; if (start && start.y - event.clientY > 55 && start.y - event.clientY > Math.abs(start.x - event.clientX)) next(); }}
-            onPointerCancel={() => { pointer.current = null; }}
-            onWheel={(event) => { if (!answered) return; wheel.current += event.deltaY; if (wheel.current > 90) next(); }}
-            aria-label="問題カード">
-            <div className="cabinet-top"><span className="question-category"><span className="category-star">✦</span> {question.type === "word" ? "WORD CHALLENGE" : "FILL THE BLANK"}</span><span className={`mode-light ${fever ? "fever-light" : ""}`}>{fever ? "確変 MODE" : "READY TO HIT"}</span></div>
-            <div className="question-content" key={`${state.mode}-${state.index}`}>
-              <p className="question-prompt">{question.type === "word" ? "この単語の意味は？" : "空欄に入る言葉は？"}</p>
-              {question.type === "word" ? <><h2 className="word" lang="en">{question.word}</h2><p className="word-example" lang="en">{question.sentence}</p></> : <h2 className="sentence" lang="en">{question.sentence.split("____").map((part, index) => <span key={index}>{index > 0 && <span className="blank">?</span>}{part}</span>)}</h2>}
-              <div className="answer-grid" aria-label="回答の選択肢">
-                {question.options.map((option, index) => {
-                  const isRight = answered && index === question.answer;
-                  const isWrong = answered && index === state.selected && !correct;
-                  return <button key={`${question.id}-${index}`} disabled={answered} onClick={() => answer(index)} className={`answer-button ${isRight ? "right-answer" : ""} ${isWrong ? "wrong-answer" : ""}`} aria-label={`${letters[index]} ${option}`}><span className="answer-letter">{isRight ? "✓" : isWrong ? "×" : letters[index]}</span><span lang={question.type === "grammar" ? "en" : "ja"}>{option}</span></button>;
-                })}
-              </div>
-              <div className={`feedback ${answered ? correct ? "win-feedback" : "lose-feedback" : ""}`} aria-live="polite" aria-atomic="true">
-                {answered ? <><div className="feedback-title"><strong>{correct ? (fever ? "大正解!! FEVER!" : "NICE! 正解") : "ドカーン！次で取り返せ。"}</strong><span>{correct ? `+${state.lastPoints} pt` : "COMBO RESET"}</span></div><p>{question.explanation}</p></> : <><span className="ready-spark">✦</span><p>直感を信じて、タップ。</p><span className="keyboard-note">PCは 1–4 キーでも回答</span></>}
-              </div>
-            </div>
-            {answered && <div key={`fx-${state.mode}-${state.index}`} className={`answer-effects ${correct ? "success-effects" : "explosion-effects"}`} aria-hidden="true"><div className="shockwave" /><div className="effect-word">{correct ? (fever ? "確変!!" : `${state.combo} COMBO!`) : "BOOM!"}</div>{particles.map((particle, index) => <i key={index} style={{ "--x": particle.x, "--y": particle.y, "--r": particle.r, "--delay": `${index % 4 * 18}ms` }} />)}</div>}
-            <div className="cabinet-bottom"><span>{state.total === 0 ? "LET’S GET STARTED" : `${state.correct} 正解 / ${state.total} 問回答`}</span><span>PLAY. LEARN. REPEAT.</span></div>
-          </section>
-          <button className={`next-button ${answered ? "ready" : ""}`} disabled={!answered} onClick={next}><span className="swipe-mark" aria-hidden="true">⌃</span><span>{answered ? "スワイプして次の問題" : "答えたら、スワイプで次へ"}</span><small>{answered ? "タップでもOK" : "YOUR PACE. YOUR GAME."}</small></button>
+        <div className="answer-console" aria-label="操作盤の4択">
+          {question.options.map((option,index) => {
+            const isRight=answered && index === question.answer;
+            const isWrong=answered && index === state.selected && !correct;
+            return <button key={`${question.id}-${index}`} disabled={answered} onClick={() => answer(index)} className={`physical-choice ${isRight ? "right-answer" : ""} ${isWrong ? "wrong-answer" : ""}`} aria-label={`${letters[index]} ${option}`}><span className="choice-letter">{isRight ? "✓" : isWrong ? "×" : letters[index]}</span><span className="choice-text" lang={question.type === "grammar" ? "en" : "ja"}>{option}</span></button>;
+          })}
         </div>
+        <button className={`next-button ${answered ? "ready" : ""}`} disabled={!answered} onClick={next} aria-label="スワイプして次の問題 タップでもOK"><small>{answered ? "上スワイプ / タップ" : "下の4択で回答"}</small><strong>{answered ? "次へ" : "待機"}</strong></button>
+        <button className={`sound-button ${sound ? "active" : ""}`} onClick={() => setSound(!sound)} aria-label={sound ? "効果音をオフにする" : "効果音をオンにする"} aria-pressed={sound}><SoundIcon enabled={sound}/></button>
+        <div className="machine-credit">DOPA! <span>TOEIC学習 · 非公式</span></div>
       </section>
-      <footer className="footer"><span>DOPA! <i>MAKE EVERY ANSWER A HIT.</i></span><span>自主制作のTOEIC学習クイズ · 非公式</span></footer>
     </main>
   );
 }
