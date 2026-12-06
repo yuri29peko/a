@@ -22,7 +22,6 @@ function SoundIcon({ enabled }) {
 export default function Home() {
   const [state, dispatch] = useReducer(gameReducer, initialState);
   const [sound, setSound] = useState(true);
-  const [showExplanation, setShowExplanation] = useState(false);
   const pointer = useRef(null);
   const wheel = useRef(0);
   const answerLock = useRef(false);
@@ -34,7 +33,6 @@ export default function Home() {
 
   const next = () => {
     if (!answered) return;
-    setShowExplanation(false);
     answerLock.current = false;
     wheel.current = 0;
     dispatch({ type: "next" });
@@ -63,7 +61,6 @@ export default function Home() {
   });
 
   const changeMode = (mode) => {
-    setShowExplanation(false);
     answerLock.current = false;
     wheel.current = 0;
     dispatch({ type: "mode", mode });
@@ -73,7 +70,7 @@ export default function Home() {
     <main className={`arcade ${fever ? "is-fever" : ""}`}>
       <section className="machine" aria-label="DOPA! パチンコ型TOEICクイズ">
         <Image className="machine-photo" src={`${basePath}/assets/pachinko-cabinet-v2.${imageFormat}`} alt="" fill sizes="(max-width: 520px) 100vw, 500px" preload />
-        <header className="machine-marquee"><h1 className="pachinko-title" aria-label="無双英語"><Image className="title-logo" src={`${basePath}/assets/musou-eigo-logo-v1.${imageFormat}`} alt="" fill sizes="(max-width: 520px) 56vw, 280px" preload /></h1></header>
+        <header className="machine-marquee"><h1 className="pachinko-title" aria-label="無双英語"><Image className="title-logo" src={`${basePath}/assets/musou-eigo-logo-v1.${imageFormat}`} alt="" fill sizes="(max-width: 520px) 62vw, 310px" preload /></h1></header>
 
         <details className="machine-settings">
           <summary aria-label="出題設定">出題</summary>
@@ -86,16 +83,14 @@ export default function Home() {
           onPointerCancel={() => { pointer.current = null; }}
           onWheel={(event) => { if (!answered) return; wheel.current += event.deltaY; if (wheel.current > 90) next(); }}
           aria-label="問題カード">
-          <div className="screen-status"><span>{question.type === "word" ? "英単語" : "短文穴埋め"}</span><span className={fever ? "fever-label" : "question-number"}>{fever ? "確変中" : `${String((state.index % questions.length) + 1).padStart(2, "0")} / ${questions.length}`}</span></div>
+          <h2 className="instruction-title" aria-label="空欄を埋めよ"><Image className="instruction-logo" src={`${basePath}/assets/fill-blank-instruction-v1.${imageFormat}`} alt="" fill sizes="(max-width: 520px) 58vw, 290px" preload /></h2>
           <div className="screen-question" key={`${state.mode}-${state.index}`}>
-            <p className="question-prompt">{question.type === "word" ? "この単語の意味は？" : "空欄に入る言葉は？"}</p>
-            {question.type === "word" ? <h2 className="word" lang="en">{question.word}</h2> : <h2 className="sentence" lang="en">{question.sentence.split("____").map((part, index) => <span key={index}>{index > 0 && <span className="blank">?</span>}{part}</span>)}</h2>}
+            {question.type === "word" ? <h3 className="word" lang="en">{question.word}</h3> : <h3 className="sentence" lang="en">{question.sentence.split("____").map((part, index) => <span key={index}>{index > 0 && <span className="blank">?</span>}{part}</span>)}</h3>}
           </div>
-          <div className={`feedback ${answered ? correct ? "win-feedback" : "lose-feedback" : ""}`} aria-live="polite" aria-atomic="true">
-            {answered && <><div className="feedback-title"><strong>{correct ? `${state.combo} 連撃! 正解` : "不正解!"}</strong><span>{correct ? `+${state.lastPoints} pt` : "コンボリセット"}</span></div><button className="explanation-toggle" onClick={() => setShowExplanation(!showExplanation)} aria-expanded={showExplanation}>{showExplanation ? "解説を閉じる" : "解説を見る"}</button>{showExplanation && <p className="explanation">{question.explanation}</p>}</>}
-          </div>
-          {answered && <div key={`fx-${state.mode}-${state.index}`} className={`answer-effects ${correct ? "success-effects" : "explosion-effects"}`} aria-hidden="true"><div className="shockwave"/><div className="effect-word"><PachinkoLettering>{correct ? (fever ? "確変!!" : `${state.combo} 連撃!!`) : "爆発!!"}</PachinkoLettering></div>{particles.map((particle, index) => <i key={index} style={{"--x":particle.x,"--y":particle.y,"--r":particle.r,"--delay":`${index % 4 * 18}ms`}}/>)}</div>}
         </section>
+
+        <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{answered ? (correct ? `正解。${state.combo}連続正解。${state.lastPoints}点獲得。` : "不正解。コンボリセット。") : ""}</div>
+        {answered && <div key={`fx-${state.mode}-${state.index}`} className={`machine-result answer-effects ${correct ? "success-effects" : "explosion-effects"}`} aria-hidden="true"><div className="shockwave"/><div className="effect-word"><PachinkoLettering>{correct ? (fever ? "確変!!" : `${state.combo} 連撃!!`) : "爆発!!"}</PachinkoLettering></div>{particles.map((particle, index) => <i key={index} style={{"--x":particle.x,"--y":particle.y,"--r":particle.r,"--delay":`${index % 4 * 18}ms`}}/>)}</div>}
 
         <div className="answer-console" aria-label="操作盤の4択">
           {question.options.map((option,index) => {

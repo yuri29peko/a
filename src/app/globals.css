@@ -97,3 +97,13 @@ button:focus-visible, summary:focus-visible { outline: 3px solid #84dfff; outlin
 .feedback:has(.explanation) .feedback-title { flex-shrink: 0; }
 .feedback:has(.explanation) .explanation-toggle { align-self: flex-start; }
 .feedback:has(.explanation) .explanation { flex: 1; max-height: none; min-height: 0; user-select: text; -webkit-user-select: text; }
+
+/* The LCD contains just the matching instruction title and English question. */
+.machine-marquee { top: .9%; left: 19%; right: 19%; height: 10%; }
+.instruction-title { position: relative; flex-shrink: 0; width: 100%; height: clamp(34px, 6cqh, 57px); margin: 0; }
+.instruction-logo { object-fit: contain; pointer-events: none; }
+.screen-question { align-items: center; text-align: center; padding: 4px 0 9px; }
+.machine-result { inset: 49.2% 12% auto; height: 11.5%; }
+.machine-result .effect-word { width: 75%; }
+.machine-display { box-shadow: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
