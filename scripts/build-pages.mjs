@@ -4,10 +4,10 @@ import { collectPrecache } from "./precache.mjs";
 import path from "node:path";
 import sharp from "sharp";
 
-for (const name of ["pachinko-cabinet-v2", "musou-eigo-logo-v1"]) {
+for (const name of ["pachinko-cabinet-v2", "musou-eigo-logo-v1", "fill-blank-instruction-v1"]) {
   const input = path.resolve("public", "assets", `${name}.png`);
   const output = path.resolve("public", "assets", `${name}.webp`);
-  const info = await sharp(input).webp({ quality: 88, effort: 6 }).toFile(output);
+  const info = await sharp(input).resize({ width: 1024, withoutEnlargement: true }).webp({ quality: 88, effort: 6 }).toFile(output);
   console.log(`${name}.webp: ${Math.round(info.size / 1024)} KB`);
 }
 

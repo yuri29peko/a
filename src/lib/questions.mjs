@@ -173,3 +173,425 @@ const grammarSets = [
 for (const [i,[sentence,options,answer,explanation]] of grammarSets.entries()) {
   questions.push({id:`grammar-extra-${i}`,type:'grammar',sentence,options,answer,explanation});
 }
+
+// Preserve difficulty metadata and advanced vocabulary added on main during development.
+const upstreamQuestions = [
+  {
+    "id": "w1",
+    "difficulty": 1,
+    "type": "word",
+    "word": "deadline",
+    "sentence": "The deadline for the report is Friday.",
+    "options": [
+      "締め切り",
+      "会議",
+      "請求書",
+      "採用"
+    ],
+    "answer": 0,
+    "explanation": "deadline = 締め切り。meet a deadline で「締め切りを守る」。"
+  },
+  {
+    "id": "g1",
+    "difficulty": 1,
+    "type": "grammar",
+    "sentence": "Please submit your report ____ Friday.",
+    "options": [
+      "of",
+      "by",
+      "from",
+      "with"
+    ],
+    "answer": 1,
+    "explanation": "by Friday = 金曜日までに。期限を表すときは by。"
+  },
+  {
+    "id": "w2",
+    "difficulty": 1,
+    "type": "word",
+    "word": "purchase",
+    "sentence": "You can purchase tickets online.",
+    "options": [
+      "延期する",
+      "購入する",
+      "修理する",
+      "配達する"
+    ],
+    "answer": 1,
+    "explanation": "purchase = 購入する。buy よりフォーマルな表現。"
+  },
+  {
+    "id": "g2",
+    "difficulty": 1,
+    "type": "grammar",
+    "sentence": "The new printer is ____ than the old one.",
+    "options": [
+      "fast",
+      "fastest",
+      "faster",
+      "fastly"
+    ],
+    "answer": 2,
+    "explanation": "than がある比較の文。fast の比較級は faster。"
+  },
+  {
+    "id": "w3",
+    "difficulty": 1,
+    "type": "word",
+    "word": "available",
+    "sentence": "The meeting room is available now.",
+    "options": [
+      "高価な",
+      "複雑な",
+      "利用できる",
+      "満足した"
+    ],
+    "answer": 2,
+    "explanation": "available = 利用できる・入手できる。人なら「手が空いている」。"
+  },
+  {
+    "id": "g3",
+    "difficulty": 1,
+    "type": "grammar",
+    "sentence": "All employees must ____ an ID card.",
+    "options": [
+      "wears",
+      "wearing",
+      "wore",
+      "wear"
+    ],
+    "answer": 3,
+    "explanation": "must などの助動詞の直後は動詞の原形。must wear が正解。"
+  },
+  {
+    "id": "w4",
+    "difficulty": 2,
+    "type": "word",
+    "word": "invoice",
+    "sentence": "Please send the invoice by email.",
+    "options": [
+      "請求書",
+      "履歴書",
+      "議事録",
+      "時刻表"
+    ],
+    "answer": 0,
+    "explanation": "invoice = 請求書。send an invoice で「請求書を送る」。"
+  },
+  {
+    "id": "g4",
+    "difficulty": 1,
+    "type": "grammar",
+    "sentence": "Thank you for ____ our store.",
+    "options": [
+      "visit",
+      "visited",
+      "visits",
+      "visiting"
+    ],
+    "answer": 3,
+    "explanation": "前置詞 for の後に動詞を置くなら -ing 形。for visiting が正解。"
+  },
+  {
+    "id": "w5",
+    "difficulty": 1,
+    "type": "word",
+    "word": "confirm",
+    "sentence": "Please confirm your reservation.",
+    "options": [
+      "取り消す",
+      "確認する",
+      "募集する",
+      "比較する"
+    ],
+    "answer": 1,
+    "explanation": "confirm = 確認する。confirm a reservation で「予約を確認する」。"
+  },
+  {
+    "id": "g5",
+    "difficulty": 2,
+    "type": "grammar",
+    "sentence": "The documents ____ sent yesterday.",
+    "options": [
+      "was",
+      "is",
+      "were",
+      "be"
+    ],
+    "answer": 2,
+    "explanation": "documents は複数、yesterday は過去。受け身の were sent が正解。"
+  },
+  {
+    "id": "w6",
+    "difficulty": 2,
+    "type": "word",
+    "word": "annual",
+    "sentence": "Our annual meeting is in June.",
+    "options": [
+      "毎週の",
+      "一時的な",
+      "毎月の",
+      "年に一度の"
+    ],
+    "answer": 3,
+    "explanation": "annual = 年に一度の・年間の。annual meeting は年次会議。"
+  },
+  {
+    "id": "g6",
+    "difficulty": 2,
+    "type": "grammar",
+    "sentence": "She is responsible ____ training new staff.",
+    "options": [
+      "for",
+      "to",
+      "at",
+      "with"
+    ],
+    "answer": 0,
+    "explanation": "be responsible for ～ = ～を担当している・～に責任がある。"
+  },
+  {
+    "id": "w7",
+    "difficulty": 2,
+    "type": "word",
+    "word": "postpone",
+    "sentence": "We need to postpone the meeting.",
+    "options": [
+      "参加する",
+      "承認する",
+      "延期する",
+      "完了する"
+    ],
+    "answer": 2,
+    "explanation": "postpone = 延期する。postpone a meeting で「会議を延期する」。"
+  },
+  {
+    "id": "g7",
+    "difficulty": 1,
+    "type": "grammar",
+    "sentence": "Please contact us if you ____ any questions.",
+    "options": [
+      "has",
+      "have",
+      "having",
+      "had"
+    ],
+    "answer": 1,
+    "explanation": "you に対応する現在形は have。if you have any questions は定番表現。"
+  },
+  {
+    "id": "w8",
+    "difficulty": 2,
+    "type": "word",
+    "word": "applicant",
+    "sentence": "Each applicant must submit a resume.",
+    "options": [
+      "応募者",
+      "管理者",
+      "顧客",
+      "配達員"
+    ],
+    "answer": 0,
+    "explanation": "applicant = 応募者・申請者。apply（応募する）とセットで覚える。"
+  },
+  {
+    "id": "g8",
+    "difficulty": 2,
+    "type": "grammar",
+    "sentence": "This software is easy ____.",
+    "options": [
+      "use",
+      "using",
+      "used",
+      "to use"
+    ],
+    "answer": 3,
+    "explanation": "easy to use = 使いやすい。形容詞の後に to + 動詞の原形を置く。"
+  },
+  {
+    "id": "w9",
+    "difficulty": 2,
+    "type": "word",
+    "word": "shipment",
+    "sentence": "Your shipment will arrive tomorrow.",
+    "options": [
+      "契約",
+      "研修",
+      "出荷品",
+      "割引"
+    ],
+    "answer": 2,
+    "explanation": "shipment = 出荷・出荷品。物流や配送に関する場面で使う。"
+  },
+  {
+    "id": "g9",
+    "difficulty": 2,
+    "type": "grammar",
+    "sentence": "We have worked here ____ 2020.",
+    "options": [
+      "for",
+      "during",
+      "until",
+      "since"
+    ],
+    "answer": 3,
+    "explanation": "2020年という起点には since。for は for six years のような期間に使う。"
+  },
+  {
+    "id": "w10",
+    "difficulty": 2,
+    "type": "word",
+    "word": "efficient",
+    "sentence": "This is a more efficient process.",
+    "options": [
+      "効率的な",
+      "正確な",
+      "十分な",
+      "慎重な"
+    ],
+    "answer": 0,
+    "explanation": "efficient = 効率的な。時間や労力を無駄にしないこと。"
+  },
+  {
+    "id": "g10",
+    "difficulty": 2,
+    "type": "grammar",
+    "sentence": "The manager spoke ____ during the meeting.",
+    "options": [
+      "clear",
+      "clearly",
+      "clearness",
+      "clearest"
+    ],
+    "answer": 1,
+    "explanation": "動詞 spoke を修飾するのは副詞 clearly（明確に）。"
+  },
+  {
+    "id": "w11",
+    "difficulty": 2,
+    "type": "word",
+    "word": "refund",
+    "sentence": "You can request a full refund.",
+    "options": [
+      "保証",
+      "返金",
+      "交換",
+      "見積もり"
+    ],
+    "answer": 1,
+    "explanation": "refund = 返金。a full refund は「全額返金」。"
+  },
+  {
+    "id": "g11",
+    "difficulty": 2,
+    "type": "grammar",
+    "sentence": "Customers are asked ____ their receipts.",
+    "options": [
+      "keep",
+      "keeping",
+      "to keep",
+      "kept"
+    ],
+    "answer": 2,
+    "explanation": "be asked to + 動詞の原形 = ～するよう求められる。to keep が正解。"
+  },
+  {
+    "id": "w12",
+    "difficulty": 2,
+    "type": "word",
+    "word": "requirement",
+    "sentence": "Experience is a requirement for this job.",
+    "options": [
+      "報酬",
+      "約束",
+      "予定",
+      "必要条件"
+    ],
+    "answer": 3,
+    "explanation": "requirement = 必要条件・要件。require（必要とする）の名詞形。"
+  },
+  {
+    "id": "g12",
+    "difficulty": 2,
+    "type": "grammar",
+    "sentence": "Please wait here ____ the manager arrives.",
+    "options": [
+      "until",
+      "during",
+      "for",
+      "of"
+    ],
+    "answer": 0,
+    "explanation": "until + 主語 + 動詞 = ～するまで。ここでは「マネージャーが到着するまで」。"
+  },
+  {
+    "id": "w13",
+    "difficulty": 3,
+    "type": "word",
+    "word": "contingency",
+    "sentence": "We need a contingency plan.",
+    "options": [
+      "緊急事態",
+      "出席者",
+      "売上高",
+      "福利厚生"
+    ],
+    "answer": 0,
+    "explanation": "contingency = 不測の事態。contingency plan は緊急時対応計画。"
+  },
+  {
+    "id": "w14",
+    "difficulty": 3,
+    "type": "word",
+    "word": "remuneration",
+    "sentence": "The position offers competitive remuneration.",
+    "options": [
+      "退職",
+      "報酬",
+      "合併",
+      "査定"
+    ],
+    "answer": 1,
+    "explanation": "remuneration = 労働への報酬。給与や手当を含む表現。"
+  },
+  {
+    "id": "w15",
+    "difficulty": 3,
+    "type": "word",
+    "word": "procurement",
+    "sentence": "She works in the procurement department.",
+    "options": [
+      "広報",
+      "会計",
+      "調達",
+      "研修"
+    ],
+    "answer": 2,
+    "explanation": "procurement = 物品・サービスの調達。"
+  },
+  {
+    "id": "w16",
+    "difficulty": 3,
+    "type": "word",
+    "word": "discrepancy",
+    "sentence": "There is a discrepancy between the two reports.",
+    "options": [
+      "承認",
+      "契約更新",
+      "納期",
+      "不一致"
+    ],
+    "answer": 3,
+    "explanation": "discrepancy = 数値や情報の不一致・食い違い。"
+  }
+];
+for (const upstream of upstreamQuestions) {
+  const existing=questions.find(q=>q.id===upstream.id || (upstream.word && q.word===upstream.word));
+  if(existing) {existing.difficulty=upstream.difficulty;if(upstream.word && !/^w[0-9]+$/.test(existing.id)) {existing.id=upstream.id;existing.sentence=upstream.sentence;}}
+  else questions.push(upstream);
+}
+const advancedWords=new Set('accommodate subsidiary prospective reimburse expenditure consecutive facilitate comprehensive feasible procurement tentative expedite allocate discrepancy pertinent lucrative obsolete adverse liaison contingency remittance inaugurate unanimous remuneration'.split(' '));
+const beginnerWords=new Set('appointment colleague itinerary agenda commute warranty venue estimate overdue enroll lease notify reliable affordable brochure extension freight jointly mutual'.split(' '));
+for(const question of questions) {
+  if(!question.difficulty)question.difficulty=question.type==='word'?(advancedWords.has(question.word)?3:beginnerWords.has(question.word)?1:2):(/Had I known|will have|Neither of|The number of|A number of|sooner|Not only/.test(question.sentence)?3:2);
+}

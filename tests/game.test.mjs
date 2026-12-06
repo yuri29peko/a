@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {gameReducer as reduce, initialState, entranceChance, pickSpecial, getQuestions, ROUND_FACTORS, GAME_MS} from '../src/lib/game.mjs';
+import {gameReducer as reduce, initialState, entranceChance, pickSpecial, getQuestions, ROUND_FACTORS, GAME_MS, getAnswerPoints} from '../src/lib/game.mjs';
 const start=(seed=1644,mode='word')=>ready(reduce(initialState,{type:'start',seed,mode}));
 function ready(s) {while(s.phase==='cutin'||s.phase==='transition') s=reduce(s,{type:'ready'});return s;}
 const hit=s=>reduce(s,{type:'answer',selected:s.question.answer});
@@ -15,8 +15,8 @@ test('entrance probabilities begin at four, reach certainty at ten, and specials
   assert.equal(pickSpecial(.11),'silver');assert.equal(pickSpecial(.259999),'silver');assert.equal(pickSpecial(.26),null);
 });
 test('scoring resolves once and ignores rapid double taps, ticks and invalid answers during results',()=>{
-  const s={...start(),special:null};
-  assert.equal(hit(s).score,100);
+  const base=start();const s={...base,special:null,question:{...base.question,difficulty:1}};
+  assert.equal(hit(s).score,1000);
   assert.equal(hit(s).index,0);
   let r=hit(s);assert.equal(r.combo,1);
   for(const action of [{type:'answer',selected:s.question.answer},{type:'tick',ms:60000},{type:'answer',selected:NaN}])assert.equal(reduce(r,action),r);
@@ -26,8 +26,8 @@ test('scoring resolves once and ignores rapid double taps, ticks and invalid ans
 test('all five fever rounds and three specials multiply correctly; maximum is 40x',()=>{
   assert.deepEqual(ROUND_FACTORS,[1,2,2.4,3,3.4,4]);
   for(let round=0;round<=5;round++)for(const [special,multiplier]of [[null,1],['silver',2],['gold',5],['rainbow',10]]){
-    let s={...start(),round,special};const r=hit(s);
-    assert.equal(r.lastPoints,Math.round(100*ROUND_FACTORS[round]*multiplier));
+    const base=start();let s={...base,round,special,question:{...base.question,difficulty:1}};const r=hit(s);
+    assert.equal(r.lastPoints,Math.round(1000*ROUND_FACTORS[round]*multiplier));
     if(special)assert.ok(r.round>=1);
   }
 });
@@ -106,4 +106,12 @@ test('mode can be changed after returning home and invalid modes are ignored',()
   const home=reduce({...start(),phase:'finished'},{type:'home'});assert.equal(home.phase,'idle');
   const grammar=reduce(home,{type:'mode',mode:'grammar'});assert.equal(grammar.mode,'grammar');
   assert.equal(reduce(grammar,{type:'mode',mode:'invalid'}),grammar);
+});
+
+test('upstream difficulty scoring is retained and combines with combo, round and special multipliers',()=>{
+  assert.equal(getAnswerPoints({difficulty:1},1),1000);
+  assert.equal(getAnswerPoints({difficulty:2},3),4200);
+  assert.equal(getAnswerPoints({difficulty:3},10,5,'rainbow'),672000);
+  assert.equal(getAnswerPoints({difficulty:3},100,5,'rainbow'),672000);
+  for(const q of getQuestions('all'))assert.ok([1,2,3].includes(q.difficulty));
 });

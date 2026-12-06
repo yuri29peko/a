@@ -2,6 +2,14 @@ import { questions } from "./questions.mjs";
 
 export const GAME_MS = 100_000;
 export const ROUND_FACTORS = [1, 2, 2.4, 3, 3.4, 4];
+// Difficulty scoring from upstream is retained with the new probabilistic rush engine.
+export const DIFFICULTIES = {1:{label:"初級",points:1000},2:{label:"中級",points:3000},3:{label:"上級",points:6000}};
+export const getDifficulty = (question) => DIFFICULTIES[question?.difficulty] || DIFFICULTIES[1];
+export const getComboFactor = (combo) => 1 + Math.min(Math.max(combo - 1,0),9) * .2;
+export function getAnswerPoints(question,combo,round=0,special=null) {
+  return Math.round(getDifficulty(question).points * getComboFactor(combo) * ROUND_FACTORS[round] * (SPECIALS[special]?.multiplier || 1));
+}
+
 export const CONTINUE_CHANCES = [0, 0, 0, 0.5, 0.6, 0.75];
 export const SPECIALS = {
   silver: { label: "銀", multiplier: 2, chance: 15 },
@@ -58,10 +66,9 @@ function answerQuestion(state, selected) {
   const wasFever = s.round > 0;
   const correct = selected === s.question.answer;
   const combo = correct ? s.combo + 1 : 0;
-  const factor = ROUND_FACTORS[s.round] * (SPECIALS[s.special]?.multiplier || 1);
   s.selected = selected;
   s.lastCorrect = correct;
-  s.lastPoints = correct ? Math.round(100 * factor) : 0;
+  s.lastPoints = correct ? getAnswerPoints(s.question,combo,s.round,s.special) : 0;
   s.score += s.lastPoints;
   s.total++;
   s.correct += Number(correct);

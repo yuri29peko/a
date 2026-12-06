@@ -72,3 +72,10 @@
 .rush-tier-5 .transition-title{scale:1.15;animation:combo-pop .5s both,rainbow-glow 1s linear infinite}
 @keyframes transition-wings-in{from{scale:.5;opacity:0}to{scale:1;opacity:1}}
 @keyframes halo-expand{from{scale:.2;opacity:0}25%{opacity:1}to{scale:1.2;opacity:0}}
+/* Keep the upstream sculpted gold score numerals in the redesigned HUD. */
+.score-number{display:block;overflow:visible}
+.score-number-face{font:italic 900 180px Arial,sans-serif;letter-spacing:-5px}
+.hud-score strong{display:flex;align-items:baseline;gap:2px}
+.hud-score .score-number{height:7.2cqw;width:100%;max-width:40cqw;align-self:center}
+.hud-score strong small{flex-shrink:0}
+@media(max-height:700px){.mode-picker button{min-height:36px}}
