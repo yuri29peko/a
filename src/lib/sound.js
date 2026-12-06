@@ -1,4 +1,7 @@
+import { createDochuunSamples } from "./dochuun.mjs";
+
 let audioContext;
+const correctBuffers = new Map();
 
 export function playAnswerSound(correct, combo) {
   try {
@@ -9,33 +12,22 @@ export function playAnswerSound(correct, combo) {
     void context.resume().catch(() => {});
     const start = context.currentTime;
     const volume = context.createGain();
-    volume.gain.value = 0.085;
+    volume.gain.value = correct ? 0.7 : 0.085;
     volume.connect(context.destination);
     if (correct) {
-      const chirp = context.createOscillator();
-      const envelope = context.createGain();
-      chirp.type = "sawtooth";
-      chirp.frequency.setValueAtTime(440 + Math.min(combo, 10) * 40, start);
-      chirp.frequency.exponentialRampToValueAtTime(combo >= 5 ? 2400 : 1600, start + 0.23);
-      chirp.frequency.exponentialRampToValueAtTime(800, start + 0.6);
-      envelope.gain.setValueAtTime(0.01, start);
-      envelope.gain.linearRampToValueAtTime(0.35, start + 0.025);
-      envelope.gain.exponentialRampToValueAtTime(0.001, start + 0.65);
-      chirp.connect(envelope).connect(volume);
-      chirp.start(start);
-      chirp.stop(start + 0.7);
-      [659.25, 830.61, 987.77, 1318.51].forEach((frequency, i) => {
-        const tone = context.createOscillator();
-        const gain = context.createGain();
-        tone.type = "sine";
-        tone.frequency.value = frequency;
-        gain.gain.setValueAtTime(0, start);
-        gain.gain.setValueAtTime(0.48, start + i * 0.07);
-        gain.gain.exponentialRampToValueAtTime(0.001, start + i * 0.07 + 0.35);
-        tone.connect(gain).connect(volume);
-        tone.start(start + i * 0.07);
-        tone.stop(start + i * 0.07 + 0.4);
-      });
+      const power = combo >= 5 ? 2 : combo >= 3 ? 1 : 0;
+      const key = `${context.sampleRate}-${power}`;
+      let buffer = correctBuffers.get(key);
+      if (!buffer) {
+        const samples = createDochuunSamples(context.sampleRate, power);
+        buffer = context.createBuffer(1, samples.length, context.sampleRate);
+        buffer.copyToChannel(samples, 0);
+        correctBuffers.set(key, buffer);
+      }
+      const source = context.createBufferSource();
+      source.buffer = buffer;
+      source.connect(volume);
+      source.start(context.currentTime);
     } else {
       const buffer = context.createBuffer(1, context.sampleRate * 0.5, context.sampleRate);
       const samples = buffer.getChannelData(0);
@@ -58,7 +50,7 @@ export function playAnswerSound(correct, combo) {
       bass.start(start);
       bass.stop(start + 0.5);
     }
-    setTimeout(() => volume.disconnect(), 1000);
+    setTimeout(() => volume.disconnect(), 1300);
   } catch {
     // Audio support never blocks answering or advancing the quiz.
   }

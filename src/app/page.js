@@ -71,7 +71,7 @@ export default function Home() {
     <main className={`arcade ${fever ? "is-fever" : ""}`}>
       <section className="machine" aria-label="DOPA! パチンコ型TOEICクイズ">
         <Image className="machine-photo" src="/assets/pachinko-cabinet-v2.png" alt="" fill sizes="(max-width: 520px) 100vw, 500px" preload />
-        <header className="machine-marquee"><h1 className="pachinko-title" aria-label="無双英語"><PachinkoLettering>無双英語</PachinkoLettering></h1></header>
+        <header className="machine-marquee"><h1 className="pachinko-title" aria-label="無双英語"><Image className="title-logo" src="/assets/musou-eigo-logo-v1.png" alt="" fill sizes="(max-width: 520px) 56vw, 280px" preload /></h1></header>
 
         <details className="machine-settings">
           <summary aria-label="出題設定">出題</summary>
