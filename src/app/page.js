@@ -3,7 +3,8 @@
 import { useEffect, useReducer, useRef, useState } from "react";
 import Image from "next/image";
 import PachinkoLettering from "./pachinko-lettering";
-import { initialState, gameReducer, getQuestions, FEVER_COMBO } from "@/lib/game.mjs";
+import ScoreNumber from "./score-number";
+import { initialState, gameReducer, getQuestions, getDifficulty, FEVER_COMBO } from "@/lib/game.mjs";
 import { playAnswerSound } from "@/lib/sound";
 
 const letters = ["A", "B", "C", "D"];
@@ -30,6 +31,7 @@ export default function Home() {
   const answered = state.selected !== null;
   const correct = state.selected === question.answer;
   const fever = state.combo >= FEVER_COMBO;
+  const difficulty = getDifficulty(question);
 
   const next = () => {
     if (!answered) return;
@@ -72,24 +74,37 @@ export default function Home() {
         <Image className="machine-photo" src={`${basePath}/assets/pachinko-cabinet-v2.${imageFormat}`} alt="" fill sizes="(max-width: 520px) 100vw, 500px" preload />
         <header className="machine-marquee"><h1 className="pachinko-title" aria-label="無双英語"><Image className="title-logo" src={`${basePath}/assets/musou-eigo-logo-v1.${imageFormat}`} alt="" fill sizes="(max-width: 520px) 62vw, 310px" preload /></h1></header>
 
+        <div className="total-score" role="status" aria-label={`累計スコア ${state.score}点`}><span>TOTAL SCORE</span><ScoreNumber value={state.score}/></div>
+
         <details className="machine-settings">
           <summary aria-label="出題設定">出題</summary>
           <nav className="mode-tabs" aria-label="問題の種類">{[["all", "ミックス"], ["word", "英単語"], ["grammar", "穴埋め"]].map(([mode, label]) => <button key={mode} onClick={(event) => {changeMode(mode); event.currentTarget.closest("details").open = false;}} aria-pressed={state.mode === mode} className={state.mode === mode ? "selected" : ""}>{label}</button>)}</nav>
+          <p className="score-rules">基本点：初級 1,000 / 中級 3,000 / 上級 6,000<br/>連撃で加点アップ・確変は2倍</p>
         </details>
 
-        <section className={`machine-display ${answered ? correct ? "correct-screen" : "wrong-screen" : ""}`}
+        <section className={`machine-display ${answered ? correct ? "correct-screen jackpot-screen" : "wrong-screen" : ""}`}
           onPointerDown={(event) => { pointer.current = { x: event.clientX, y: event.clientY }; }}
           onPointerUp={(event) => { const start = pointer.current; pointer.current = null; if (start && start.y - event.clientY > 45 && start.y - event.clientY > Math.abs(start.x - event.clientX)) next(); }}
           onPointerCancel={() => { pointer.current = null; }}
           onWheel={(event) => { if (!answered) return; wheel.current += event.deltaY; if (wheel.current > 90) next(); }}
-          aria-label="問題カード">
+          aria-label={answered && correct ? "獲得スコア" : "問題カード"}>
+          {answered && correct ? <div key={`score-${state.mode}-${state.index}`} className={`jackpot-stage ${difficulty.points === 6000 ? "jackpot-rare" : ""}`}>
+            <div className="jackpot-rays"/><div className="jackpot-halo"/>
+            <div className="jackpot-heading"><PachinkoLettering>{fever ? "確変大当り" : "大正解!!"}</PachinkoLettering></div>
+            <span className="jackpot-earned">獲得スコア</span>
+            <ScoreNumber value={state.lastPoints} className="jackpot-value"/>
+            <div className="jackpot-breakdown">{difficulty.label} {difficulty.points.toLocaleString("en-US")} × {(1 + Math.min(state.combo - 1, 9) * .2).toFixed(1)}{fever ? " × 確変2倍" : ""}</div>
+            <div className="jackpot-combo">{state.combo} 連撃!!</div>
+            <div className="jackpot-sparks">✦ <span>✧</span> ✦ <span>✧</span> ✦</div>
+          </div> : <>
           <h2 className="instruction-title" aria-label="空欄を埋めよ"><Image className="instruction-logo" src={`${basePath}/assets/fill-blank-instruction-v1.${imageFormat}`} alt="" fill sizes="(max-width: 520px) 58vw, 290px" preload /></h2>
           <div className="screen-question" key={`${state.mode}-${state.index}`}>
             {question.type === "word" ? <h3 className="word" lang="en">{question.word}</h3> : <h3 className="sentence" lang="en">{question.sentence.split("____").map((part, index) => <span key={index}>{index > 0 && <span className="blank">?</span>}{part}</span>)}</h3>}
           </div>
+          </>}
         </section>
 
-        <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{answered ? (correct ? `正解。${state.combo}連続正解。${state.lastPoints}点獲得。` : "不正解。コンボリセット。") : ""}</div>
+        <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{answered ? (correct ? `正解。${state.combo}連続正解。${state.lastPoints}点獲得。累計${state.score}点。` : "不正解。コンボリセット。") : ""}</div>
         {answered && <div key={`fx-${state.mode}-${state.index}`} className={`machine-result answer-effects ${correct ? "success-effects" : "explosion-effects"}`} aria-hidden="true"><div className="shockwave"/><div className="effect-word"><PachinkoLettering>{correct ? (fever ? "確変!!" : `${state.combo} 連撃!!`) : "爆発!!"}</PachinkoLettering></div>{particles.map((particle, index) => <i key={index} style={{"--x":particle.x,"--y":particle.y,"--r":particle.r,"--delay":`${index % 4 * 18}ms`}}/>)}</div>}
 
         <div className="answer-console" aria-label="操作盤の4択">

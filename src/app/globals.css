@@ -107,3 +107,28 @@ button:focus-visible, summary:focus-visible { outline: 3px solid #84dfff; outlin
 .machine-result .effect-word { width: 75%; }
 .machine-display { box-shadow: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* Deeply extruded, red-edged gold numbers inspired by the reference cabinet. */
+.score-number { display: block; width: 100%; height: 100%; overflow: visible; }
+.score-number text { font-family: Georgia, "Times New Roman", serif; font-size: 180px; font-weight: 900; font-variant-numeric: lining-nums tabular-nums; }
+.total-score { position: absolute; top: 11.1%; left: 22%; right: 22%; height: 5.9%; display: flex; align-items: center; justify-content: center; gap: 3px; pointer-events: none; filter: drop-shadow(0 2px 2px #000); }
+.total-score > span { flex: 0 0 28%; color: #fff1bc; font: 900 clamp(7px, 2.1cqw, 11px)/1.1 Arial,sans-serif; text-shadow: 1px 1px #8c1500; letter-spacing: .4px; }
+.total-score .score-number { width: 72%; }
+.score-rules { margin: 0; padding: 8px; width: 235px; font-size: 11px; line-height: 1.6; color: #ffe5b2; background: #130b11f5; border: 1px solid #b49c80; }
+.jackpot-screen { padding: 0; background: #230402; }
+.jackpot-stage { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; isolation: isolate; background: radial-gradient(ellipse at 50% 57%, #fff3a2 0, #ffb91e 9%, #b92a05 39%, #2b0007 77%); animation: jackpot-impact .45s cubic-bezier(.15,.8,.2,1) both; }
+.jackpot-rays { position: absolute; z-index: -1; width: 220%; aspect-ratio: 1; background: repeating-conic-gradient(from 0deg, transparent 0deg 12deg, #fff1aa55 14deg 17deg, transparent 19deg 30deg); animation: jackpot-rays 12s linear infinite; }
+.jackpot-halo { position: absolute; z-index: -1; width: 92%; aspect-ratio: 1; border: 3px solid #ffd26a; border-radius: 50%; box-shadow: inset 0 0 20px #ffefaf, 0 0 20px #ff9500, 0 0 0 7px #ffefaa22, 0 0 0 17px #ffe07715; transform: scaleY(.78); }
+.jackpot-heading { position: absolute; top: 3%; left: 7%; width: 86%; height: 20%; filter: drop-shadow(0 0 6px #ffbc31); }
+.jackpot-earned { margin-top: 8%; color: #fff5c3; font: 900 clamp(11px, 3.5cqw, 17px)/1.3 var(--display); letter-spacing: .2em; text-shadow: 0 2px 2px #540000; z-index: 1; }
+.jackpot-value { flex-shrink: 0; width: 110%; height: 43%; margin: -4% -5% -2%; filter: drop-shadow(0 0 8px #ffcc42aa); animation: jackpot-digits .72s cubic-bezier(.2,.75,.3,1) both; }
+.jackpot-breakdown { color: #fff2b1; font: 700 clamp(9px, 2.5cqw, 12px)/1.5 Arial,sans-serif; text-shadow: 1px 2px 2px #450000; white-space: nowrap; }
+.jackpot-combo { margin-top: 3%; color: #fff7c1; font: 900 clamp(18px, 6cqw, 29px)/1.2 var(--display); -webkit-text-stroke: 1px #990e00; paint-order: stroke fill; text-shadow: 0 3px #5d0300, 0 0 8px #ffb732; transform: rotate(-5deg); }
+.jackpot-sparks { position: absolute; inset: 0; display: flex; justify-content: space-around; align-items: center; color: #fffcd6; font-size: 30px; pointer-events: none; text-shadow: 0 0 8px #fff2a3; animation: jackpot-sparks 1.6s ease-in-out infinite alternate; }
+.jackpot-sparks span { align-self: flex-end; margin-bottom: 7%; font-size: 19px; }
+.jackpot-rare { background: radial-gradient(ellipse at 50% 57%, #fffbd1, #ffcf3e 14%, #bf4306 50%, #4e0501 90%); }
+@keyframes jackpot-impact { from { opacity: .3; transform: scale(1.14); filter: brightness(2); } to { opacity: 1; transform: scale(1); filter: brightness(1); } }
+@keyframes jackpot-digits { 0% { opacity: 0; transform: translateY(175%) rotate(-5deg); } 15% { opacity: 1; } 65% { opacity: 1; transform: translateY(-9%) rotate(2deg); } 83% { transform: translateY(4%) rotate(-1deg); } 100% { opacity: 1; transform: translateY(0) rotate(0); } }
+@keyframes jackpot-rays { to { transform: rotate(360deg); } }
+@keyframes jackpot-sparks { from { opacity: .2; transform: scale(.85); } to { opacity: .85; transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .jackpot-stage,.jackpot-value { animation: none; }.jackpot-rays,.jackpot-sparks { animation: none; } }
