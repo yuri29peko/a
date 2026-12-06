@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { gameReducer, initialState, getQuestions, FEVER_COMBO } from "../src/lib/game.mjs";
+
+function correctAnswer(state) {
+  const pool = getQuestions(state.mode);
+  return gameReducer(state, { type: "answer", selected: pool[state.index % pool.length].answer });
+}
+
+test("answers score once, stay on the question, and advance only on request", () => {
+  const result = correctAnswer(initialState);
+  assert.equal(result.combo, 1);
+  assert.equal(result.score, 100);
+  assert.equal(result.index, 0);
+  assert.deepEqual(correctAnswer(result), result);
+  assert.deepEqual(gameReducer(initialState, { type: "next" }), initialState);
+  const next = gameReducer(result, { type: "next" });
+  assert.equal(next.index, 1);
+  assert.equal(next.selected, null);
+  assert.equal(next.combo, 1);
+});
+
+test("five consecutive correct answers enter fever; a mistake resets combo but keeps best and score", () => {
+  let state = initialState;
+  for (let i = 0; i < FEVER_COMBO; i++) {
+    state = correctAnswer(state);
+    if (i < FEVER_COMBO - 1) state = gameReducer(state, { type: "next" });
+  }
+  assert.equal(state.combo, FEVER_COMBO);
+  assert.equal(state.lastPoints, 360);
+  state = gameReducer(state, { type: "next" });
+  const score = state.score;
+  const question = getQuestions(state.mode)[state.index];
+  state = gameReducer(state, { type: "answer", selected: (question.answer + 1) % 4 });
+  assert.equal(state.combo, 0);
+  assert.equal(state.best, FEVER_COMBO);
+  assert.equal(state.score, score);
+  assert.equal(state.correct, FEVER_COMBO);
+  assert.equal(state.total, FEVER_COMBO + 1);
+});
+
+test("both categories are playable, mode changes reset combo, and the question bank loops", () => {
+  assert.equal(getQuestions("all").length, 24);
+  for (const mode of ["word", "grammar"]) {
+    const pool = getQuestions(mode);
+    assert.equal(pool.length, 12);
+    assert.ok(pool.every((question) => question.type === mode && question.options.length === 4));
+    let state = gameReducer(correctAnswer(initialState), { type: "mode", mode });
+    assert.equal(state.combo, 0);
+    assert.equal(state.selected, null);
+    for (let i = 0; i <= pool.length; i++) state = gameReducer(correctAnswer(state), { type: "next" });
+    assert.equal(state.total, pool.length + 2);
+  }
+});
