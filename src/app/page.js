@@ -7,6 +7,8 @@ import { initialState, gameReducer, getQuestions, FEVER_COMBO } from "@/lib/game
 import { playAnswerSound } from "@/lib/sound";
 
 const letters = ["A", "B", "C", "D"];
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+const imageFormat = process.env.NEXT_PUBLIC_STATIC_EXPORT === "true" ? "webp" : "png";
 const particles = Array.from({ length: 16 }, (_, i) => ({
   x: `${Math.cos((i / 16) * Math.PI * 2) * (120 + (i % 3) * 35)}px`,
   y: `${Math.sin((i / 16) * Math.PI * 2) * (120 + (i % 3) * 35)}px`,
@@ -70,8 +72,8 @@ export default function Home() {
   return (
     <main className={`arcade ${fever ? "is-fever" : ""}`}>
       <section className="machine" aria-label="DOPA! パチンコ型TOEICクイズ">
-        <Image className="machine-photo" src="/assets/pachinko-cabinet-v2.png" alt="" fill sizes="(max-width: 520px) 100vw, 500px" preload />
-        <header className="machine-marquee"><h1 className="pachinko-title" aria-label="無双英語"><Image className="title-logo" src="/assets/musou-eigo-logo-v1.png" alt="" fill sizes="(max-width: 520px) 56vw, 280px" preload /></h1></header>
+        <Image className="machine-photo" src={`${basePath}/assets/pachinko-cabinet-v2.${imageFormat}`} alt="" fill sizes="(max-width: 520px) 100vw, 500px" preload />
+        <header className="machine-marquee"><h1 className="pachinko-title" aria-label="無双英語"><Image className="title-logo" src={`${basePath}/assets/musou-eigo-logo-v1.${imageFormat}`} alt="" fill sizes="(max-width: 520px) 56vw, 280px" preload /></h1></header>
 
         <details className="machine-settings">
           <summary aria-label="出題設定">出題</summary>

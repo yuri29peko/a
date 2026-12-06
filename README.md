@@ -2,6 +2,8 @@
 
 1画面1問のTOEIC学習クイズ。正解で効果音とコンボ、不正解で爆発。自分のペースでスワイプして次へ進めます。
 
+公開アプリ：**https://yuri29peko.github.io/a/**
+
 - 単語12問・短文穴埋め12問の自主制作4択クイズ
 - 5連続正解で確変、獲得ポイント2倍
 - スマホの上スワイプ、PCのホイール、次問ボタンに対応
@@ -37,3 +39,13 @@ npm test
 npm run build
 npm start
 ```
+
+## GitHub Pagesへの公開
+
+`main`へのpushでGitHub Actionsがテスト・画像軽量化・静的書き出し・Pagesへのデプロイを行います。
+
+```sh
+npm run build:pages
+```
+
+静的ファイルは`out/`に出力されます。GitHub Pagesでは`/a/`配下のURLで画像・フォント・JavaScriptを読み込み、正解音はブラウザ内で合成します。
