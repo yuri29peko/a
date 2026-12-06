@@ -1,54 +1,81 @@
 export const DOCHUUN_DURATION = 0.88;
 
-// Original layered impact / metallic pitch sweep. No recorded machine audio.
+function lowpass(sampleRate, frequency, q) {
+  const omega = Math.PI * 2 * frequency / sampleRate;
+  const cosine = Math.cos(omega);
+  const alpha = Math.sin(omega) / (2 * q);
+  const norm = 1 / (1 + alpha);
+  const b0 = (1 - cosine) * 0.5 * norm;
+  const b1 = (1 - cosine) * norm;
+  const a1 = -2 * cosine * norm;
+  const a2 = (1 - alpha) * norm;
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  return (input) => {
+    const output = b0 * input + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1; x1 = input; y2 = y1; y1 = output;
+    return output;
+  };
+}
+
+// Band-limited sawtooth: keep the metallic edge without folding sharp harmonics.
+function saw(phase, step) {
+  let correction = 0;
+  if (phase < step) {
+    const x = phase / step;
+    correction = x + x - x * x - 1;
+  } else if (phase > 1 - step) {
+    const x = (phase - 1) / step;
+    correction = x * x + x + x + 1;
+  }
+  return 2 * phase - 1 - correction;
+}
+
+// Original pachinko-style alert: immediate pitch strike, rising unison, tube grit.
 export function createDochuunSamples(sampleRate, power = 0) {
   const length = Math.ceil(sampleRate * DOCHUUN_DURATION);
   const dry = new Float32Array(length);
   const output = new Float32Array(length);
-  const pitch = 1 + Math.min(Math.max(power, 0), 2) * 0.065;
-  let phase = 0;
-  let noiseLow = 0;
-  let seed = 17391;
+  const level = Math.min(Math.max(power, 0), 2);
+  const pitch = Math.pow(2, level * 0.8 / 12);
+  const phases = [0, .13, .28, .39, .51, .64, .77, .9];
+  const detunes = [-.17, -.12, -.07, -.025, .025, .07, .12, .17]
+    .map((semitones) => Math.pow(2, semitones / 12));
+  const toneA = lowpass(sampleRate, 2850 + level * 180, 1.15);
+  const toneB = lowpass(sampleRate, 4200 + level * 150, .8);
+  const cabinet = lowpass(sampleRate, 6000, .7);
+  const highpassDecay = Math.exp(-Math.PI * 2 * 190 / sampleRate);
+  let previousInput = 0, previousOutput = 0;
 
   for (let i = 0; i < length; i++) {
     const t = i / sampleRate;
-    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
-    const noise = seed / 2147483648;
-    noiseLow += 0.16 * (noise - noiseLow);
-    const transient = (noise - noiseLow) * Math.exp(-t * 75) * 0.42;
-    const bassPhase = Math.PI * 2 * (43 * t + (180 / 30) * (1 - Math.exp(-30 * t)));
-    const impact = Math.tanh(Math.sin(bassPhase) * 1.7) * Math.exp(-t * 20) * 0.58;
-
-    const zapTime = Math.max(0, t - 0.027);
-    let frequency;
-    if (zapTime < 0.065) frequency = 750 + 3350 * Math.pow(zapTime / 0.065, 0.65);
-    else if (zapTime < 0.2) frequency = 4100 * Math.pow(1120 / 4100, (zapTime - 0.065) / 0.135);
-    else frequency = 1120 * Math.pow(570 / 1120, Math.min((zapTime - 0.2) / 0.6, 1));
-    phase += (Math.PI * 2 * frequency * pitch) / sampleRate;
-    const attack = t < 0.027 ? 0 : Math.min(zapTime / 0.004, 1);
-    const tail = zapTime < 0.12 ? 1 : Math.exp(-(zapTime - 0.12) * 6.4);
-    const modulation = Math.sin(phase * 2.43) * 0.7 * Math.exp(-zapTime * 4.8);
-    const metallic = Math.sin(phase + modulation) + Math.sin(phase * 2.01) * 0.27 + Math.sin(phase * 3.003) * 0.1;
-    const sweep = metallic * attack * tail * 0.33;
-
-    const ringTime = Math.max(0, t - 0.095);
-    const ringAttack = t < 0.095 ? 0 : Math.min(ringTime / 0.008, 1);
-    const ring = (
-      Math.sin(Math.PI * 2 * 1430 * pitch * ringTime) +
-      Math.sin(Math.PI * 2 * 2027 * pitch * ringTime) * 0.6 +
-      Math.sin(Math.PI * 2 * 2871 * pitch * ringTime) * 0.25
-    ) * ringAttack * Math.exp(-ringTime * 8) * 0.12;
-    const air = (noise - noiseLow) * attack * Math.exp(-zapTime * 12) * 0.06;
-    dry[i] = impact + transient + sweep + ring + air;
+    const strike = 46 * Math.exp(-t / .008);
+    const rise = 23 * (1 - Math.exp(-t / .055));
+    const vibrato = Math.sin(Math.PI * 2 * 31 * t) * .11 * Math.min(t / .1, 1);
+    const frequency = 349.23 * pitch * Math.pow(2, (strike + rise + vibrato) / 12);
+    let unison = 0;
+    for (let voice = 0; voice < phases.length; voice++) {
+      const step = Math.min(frequency * detunes[voice] / sampleRate, .4);
+      phases[voice] = (phases[voice] + step) % 1;
+      unison += saw(phases[voice], step);
+    }
+    const filtered = toneB(toneA(unison / phases.length));
+    const driven = Math.tanh(filtered * (5.2 + level * .35));
+    const highpassed = highpassDecay * (previousOutput + driven - previousInput);
+    previousInput = driven;
+    previousOutput = highpassed;
+    const attack = Math.min(t / .0008, 1);
+    const body = .62 + .38 * Math.exp(-t / .055);
+    const release = t <= .19 ? 1 : Math.exp(-(t - .19) * 10.8);
+    dry[i] = cabinet(highpassed) * attack * body * release * .78;
   }
 
-  const firstEcho = Math.round(sampleRate * 0.047);
-  const secondEcho = Math.round(sampleRate * 0.103);
+  const reflectionA = Math.round(sampleRate * .023);
+  const reflectionB = Math.round(sampleRate * .061);
   for (let i = 0; i < length; i++) {
-    const signal = dry[i] + (i >= firstEcho ? dry[i - firstEcho] * 0.18 : 0) + (i >= secondEcho ? dry[i - secondEcho] * 0.09 : 0);
-    const fadeIn = Math.min(i / (sampleRate * 0.0015), 1);
-    const fadeOut = Math.min((length - 1 - i) / (sampleRate * 0.035), 1);
-    output[i] = Math.tanh(signal * 1.45) * 0.76 * fadeIn * Math.max(fadeOut, 0);
+    const signal = dry[i] + (i >= reflectionA ? dry[i - reflectionA] * .22 : 0)
+      + (i >= reflectionB ? dry[i - reflectionB] * .1 : 0);
+    const fade = Math.max(0, Math.min((length - 1 - i) / (sampleRate * .035), 1));
+    output[i] = Math.tanh(signal * 1.55) * .76 * fade;
   }
   return output;
 }
