@@ -1,6 +1,6 @@
 # 無双英語 / MUSOU ENGLISH ARCADE
 
-**公開先：[https://yuri29peko.github.io/a/](https://yuri29peko.github.io/a/)**
+**公開先：[https://onakapeco.github.io/a/](https://onakapeco.github.io/a/)**
 
 iPhone 15以降の縦画面比率（393:852）を基準にした、100秒のTOEIC形式4択シューティング。通常から赤い光、回転役物、アニメガンナーを表示。正解でコンボが上がり、ミスで音・光が一気に消える。
 
