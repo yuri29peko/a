@@ -25,6 +25,8 @@ export default function Home() {
   const [sound,setSound]=useState(true),[vibration,setVibration]=useState(true);
   const [modal,setModal]=useState(null),[best,setBest]=useState(0),[records,setRecords]=useState([]),[explainIndex,setExplainIndex]=useState(null),[shot,setShot]=useState(null);
   const [reviewAll,setReviewAll]=useState(false),[install,setInstall]=useState(false),[hydrated,setHydrated]=useState(false);
+  const [titleStatus,setTitleStatus]=useState('closed');
+  const titleAudio=useRef(null),titleEntryButton=useRef(null),launchButton=useRef(null);
   const lastTick=useRef(0), inputLock=useRef(false), resultsRef=useRef(null);
   const q=state.question;
   const explainQuestion=state.history[explainIndex]?.question||q;
@@ -39,7 +41,25 @@ export default function Home() {
   const phaseColor=colors[phaseRound];
   const factor=ROUND_FACTORS[phaseRound]*(SPECIALS[state.special]?.multiplier||1);
   const haptic=useCallback((pattern)=>{if(vibration && navigator.vibrate) navigator.vibrate(pattern);},[vibration]);
+  const closeTitle=useCallback(()=>{
+    titleAudio.current?.pause();
+    setTitleStatus('open');
+  },[]);
+  const enterTitle=(silent=false)=>{
+    if(silent || !sound) {if(silent)setSound(false);closeTitle();return;}
+    const player=titleAudio.current;
+    if(!player){closeTitle();return;}
+    audio.suspend();
+    audio.unlock();
+    audio.enable(sound);
+    player.currentTime=0;
+    player.volume=.9;
+    setTitleStatus('calling');
+    // play() stays directly inside the tap handler for iPhone Safari.
+    try {void player.play()?.catch(closeTitle);} catch {closeTitle();}
+  };
   const start=()=>{
+    titleAudio.current?.pause();
     audio.unlock(); audio.enable(sound);
     inputLock.current=false; setReviewAll(false); setModal(null);
     dispatch({type:'start',seed:crypto.getRandomValues(new Uint32Array(1))[0],mode:state.mode});
@@ -58,6 +78,18 @@ export default function Home() {
     lastTick.current=now;
     dispatch({type:'answer',selected:index});
   },[state.phase]);
+
+  useEffect(()=>{
+    if(titleStatus==='open')launchButton.current?.focus();
+    else if(titleStatus==='closed')titleEntryButton.current?.focus();
+    if(titleStatus!=='calling')return;
+    // Decode/network failures cannot trap the player behind the opening screen.
+    const fallback=setTimeout(closeTitle,4500);
+    const hide=()=>{if(document.hidden)closeTitle();};
+    document.addEventListener('visibilitychange',hide);
+    return ()=>{clearTimeout(fallback);document.removeEventListener('visibilitychange',hide);};
+  },[titleStatus,closeTitle]);
+  useEffect(()=>()=>{titleAudio.current?.pause();},[]);
 
   useEffect(()=>{
     let mounted=true;
@@ -136,7 +168,9 @@ export default function Home() {
     return ()=>{document.removeEventListener('keydown',trap);previous?.focus();};
   },[modal]);
 
-  return <main style={{...comboStyle,'--combo-burst-size':`${12+Math.log2(state.combo+1)*1.4}cqw`}} className={`arcade theme-${phaseColor} power-${intensity} ${isDim?'is-blackout':''} ${phaseRound?'is-rush':''} ${result&&state.lastCorrect?'is-hit':''}`}>
+  return <>
+    <audio ref={titleAudio} src={`${base}/audio/musou-title-call.mp3`} preload="auto" onEnded={closeTitle} onError={closeTitle}/>
+    {titleStatus==='open'&&<main style={{...comboStyle,'--combo-burst-size':`${12+Math.log2(state.combo+1)*1.4}cqw`}} className={`arcade theme-${phaseColor} power-${intensity} ${isDim?'is-blackout':''} ${phaseRound?'is-rush':''} ${result&&state.lastCorrect?'is-hit':''}`}>
     <section className="machine" aria-label="無双英語 TOEICシューティングクイズ">
       <div className="ambient" aria-hidden="true"><div className="energy-grid"/><div className="energy-beam"/>{[0,1,2,3,4,5].map(i=><span key={i} className="edge-light" style={{'--i':i}}/>)}</div>
       <header className="hud">
@@ -172,8 +206,8 @@ export default function Home() {
         </section>
         <div className="launch-panel">
           <div className="mode-picker" aria-label="出題モード">{[['word','英単語'],['grammar','穴埋め'],['all','MIX']].map(([mode,label])=><button key={mode} aria-pressed={state.mode===mode} className={state.mode===mode?'selected':''} onClick={()=>dispatch({type:'mode',mode})}>{label}</button>)}</div>
-          <button className="launch-button" onClick={start}><span className="button-shine"/><span>出撃</span><small>START / 100 SEC</small><b>▶</b></button>
-          <div className="launch-meta"><span>BEST <b>{best.toLocaleString()}</b></span><button onClick={()=>setModal('rules')}>遊び方</button><button onClick={()=>setInstall(true)}>ホーム画面に追加</button></div>
+          <button ref={launchButton} className="launch-button" onClick={start}><span className="button-shine"/><span>出撃</span><small>START / 100 SEC</small><b>▶</b></button>
+          <div className="launch-meta"><span>BEST <b>{best.toLocaleString()}</b></span><button onClick={()=>enterTitle()}>タイトルコール</button><button onClick={()=>setModal('rules')}>遊び方</button><button onClick={()=>setInstall(true)}>ホーム画面に追加</button></div>
         </div>
       </>:finished?<>
         <section className="results-panel">
@@ -214,5 +248,20 @@ export default function Home() {
       </section></div>}
       {install&&<div className="install-toast" role="status"><b>Safariで「共有」→「ホーム画面に追加」</b><span>「Webアプリとして開く」をオンにすると全画面で遊べます。</span><button onClick={()=>setInstall(false)} aria-label="案内を閉じる">×</button></div>}
     </section>
-  </main>;
+  </main>}
+  {titleStatus!=='open'&&<section className={`title-gate ${titleStatus==='calling'?'is-calling':''}`} aria-label="無双英語 タイトル">
+    <div className="title-chamber">
+      <div className="title-aura" aria-hidden="true"/><div className="title-slash" aria-hidden="true"/>
+      <div className="title-ornament title-ornament-left" aria-hidden="true"><Sprite name="wing"/></div><div className="title-ornament title-ornament-right" aria-hidden="true"><Sprite name="wing"/></div>
+      <div className="title-seal"><Sprite name="reactor"/></div>
+      <span className="title-overline">一問、一撃。</span>
+      <Image unoptimized className="title-call-logo" src={`${base}/assets/musou-eigo-logo-v1.${process.env.NEXT_PUBLIC_STATIC_EXPORT==='true'?'webp':'png'}`} width={580} height={180} alt="無双英語" preload/>
+      <p className="title-tagline">知識を、解き放て。</p>
+      <div className="title-entry-actions">
+        {titleStatus==='closed'?<><button ref={titleEntryButton} className="title-enter" onClick={()=>enterTitle()}><span>タップして開演</span><small>{sound?'音声とともに、覚醒。':'サウンド OFF'}</small></button><button className="title-skip" onClick={()=>enterTitle(true)}>音なしで進む</button></>:<><p className="title-speaking" role="status">開演</p><button className="title-skip" onClick={closeTitle}>スキップ</button></>}
+      </div>
+      <span className="title-edition">MUSOU ENGLISH / TOEIC ARCADE</span>
+    </div>
+  </section>}
+  </>;
 }
